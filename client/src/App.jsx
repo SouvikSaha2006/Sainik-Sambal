@@ -103,7 +103,7 @@ export default function App() {
         className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-4 print:hidden">
             <ContextSidebar
               t={t}
               userContext={userContext}
@@ -114,35 +114,38 @@ export default function App() {
             />
           </div>
 
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-8 print:col-span-12">
             <AssistantPanel
               t={t}
               assistantState={assistantState}
+              userContext={userContext}
               onAsk={handleAsk}
             />
           </div>
         </div>
 
-        <LifeEventPlaybooks
-          playbooks={playbooks}
-          loading={playbooksLoading}
-          error={playbooksError}
-        />
+        <div className="print:hidden space-y-10">
+          <LifeEventPlaybooks
+            playbooks={playbooks}
+            loading={playbooksLoading}
+            error={playbooksError}
+          />
 
-        <DocumentReadiness
-          checkedDocs={checkedDocs}
-          onToggleDoc={handleToggleDoc}
-          onResetDocs={handleResetDocs}
-        />
+          <DocumentReadiness
+            checkedDocs={checkedDocs}
+            onToggleDoc={handleToggleDoc}
+            onResetDocs={handleResetDocs}
+          />
 
-        <SchemeDirectory
-          t={t}
-          schemes={schemes}
-          loading={schemesLoading}
-          userContext={userContext}
-          checkedDocs={checkedDocs}
-          onResetFilters={handleResetFilters}
-        />
+          <SchemeDirectory
+            t={t}
+            schemes={schemes}
+            loading={schemesLoading}
+            userContext={userContext}
+            checkedDocs={checkedDocs}
+            onResetFilters={handleResetFilters}
+          />
+        </div>
       </main>
 
       <Footer t={t} />
