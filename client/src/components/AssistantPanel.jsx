@@ -11,8 +11,11 @@ import {
   ChevronDown,
   ChevronUp,
   Printer,
+  FileDown,
+  Loader2,
   Info,
 } from 'lucide-react';
+import { downloadWelfareBriefPdf } from '../services/api.js';
 
 const MAX_QUERY_LENGTH = 1000;
 
@@ -44,27 +47,52 @@ export default function AssistantPanel({
   t,
   assistantState,
   userContext = { branch: 'All', status: 'All', category: 'All' },
+  language = 'en',
   onAsk,
 }) {
   const [query, setQuery] = useState('');
   const [traceOpen, setTraceOpen] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState(null);
   const { response, loading, error } = assistantState;
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!query.trim() || loading) return;
     setTraceOpen(false);
+    setPdfError(null);
     onAsk(query.trim());
   };
 
   const handleQuickPrompt = (promptText) => {
     setQuery(promptText);
     setTraceOpen(false);
+    setPdfError(null);
     onAsk(promptText);
   };
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!response || pdfLoading) return;
+    setPdfLoading(true);
+    setPdfError(null);
+    try {
+      await downloadWelfareBriefPdf({
+        answer: response.answer,
+        nextSteps: response.nextSteps || [],
+        documentsNeeded: response.documentsNeeded || [],
+        citedSchemes: response.citedSchemes || [],
+        userContext,
+        language,
+      });
+    } catch (err) {
+      setPdfError(err.message || 'Could not download PDF brief.');
+    } finally {
+      setPdfLoading(false);
+    }
   };
 
   const isOpsecBlocked = response?.blockedReason === 'OPSEC_RESTRICTION';
@@ -197,15 +225,40 @@ export default function AssistantPanel({
                 )}
               </div>
 
-              <button
-                type="button"
-                onClick={handlePrint}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-linen text-regimental border border-border-institutional hover:border-brass transition-colors"
-              >
-                <Printer className="w-3.5 h-3.5 text-brass" aria-hidden="true" />
-                <span>Print / Save Offline Brief</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pdfLoading}
+                  onClick={handleDownloadPdf}
+                  className="hc-primary-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brass hover:bg-brass-hover disabled:opacity-60 text-alabaster transition-colors"
+                >
+                  {pdfLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>
+                    {pdfLoading ? 'Generating PDF...' : 'Download Stamped PDF Brief'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  title="Print brief"
+                  aria-label="Print brief"
+                  className="inline-flex items-center justify-center p-1.5 rounded-lg bg-white hover:bg-linen text-regimental border border-border-institutional hover:border-brass transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5 text-brass" aria-hidden="true" />
+                </button>
+              </div>
             </div>
+
+            {pdfError && (
+              <p role="alert" className="text-xs text-safety font-medium print:hidden">
+                {pdfError}
+              </p>
+            )}
 
             {/* Plain-language Answer */}
             <p className="text-sm sm:text-base text-regimental leading-relaxed print:text-black">

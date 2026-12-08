@@ -119,6 +119,7 @@ export default function App() {
               t={t}
               assistantState={assistantState}
               userContext={userContext}
+              language={language}
               onAsk={handleAsk}
             />
           </div>

@@ -16,6 +16,7 @@ import {
   MANDATORY_DISCLAIMER,
 } from '../services/geminiService.js';
 import { getAllPlaybooks, getPlaybookById } from '../services/playbookEngine.js';
+import { generateWelfareBriefPdf } from '../services/pdfService.js';
 import { createCache, cacheMiddleware } from '../middleware/cache.js';
 
 const VALID_LANGUAGES = new Set(['en', 'hi', 'bn', 'ta']);
@@ -222,6 +223,110 @@ export function createAssistantRouter() {
       return res.json({ playbook });
     },
   );
+
+  router.post('/brief/pdf', async (req, res, next) => {
+    try {
+      const {
+        answer,
+        nextSteps = [],
+        documentsNeeded = [],
+        citedSchemes = [],
+        userContext,
+        language,
+      } = req.body ?? {};
+
+      if (typeof answer !== 'string' || answer.trim().length === 0) {
+        return res.status(400).json({
+          error: 'A non-empty "answer" string is required to generate a PDF brief.',
+        });
+      }
+
+      const answerSafety = evaluateSafetyAndOpsec(answer);
+      if (!answerSafety.allowed) {
+        return res.status(403).json({
+          allowed: false,
+          blockedReason: answerSafety.blockedReason,
+          safetyNotice: answerSafety.safetyNotice,
+        });
+      }
+
+      const sanitizedSteps = [];
+      if (Array.isArray(nextSteps)) {
+        for (const step of nextSteps.slice(0, 15)) {
+          if (typeof step === 'string' && step.trim()) {
+            const stepSafety = evaluateSafetyAndOpsec(step);
+            if (!stepSafety.allowed) {
+              return res.status(403).json({
+                allowed: false,
+                blockedReason: stepSafety.blockedReason,
+                safetyNotice: stepSafety.safetyNotice,
+              });
+            }
+            sanitizedSteps.push(stepSafety.sanitizedText);
+          }
+        }
+      }
+
+      const sanitizedDocs = [];
+      if (Array.isArray(documentsNeeded)) {
+        for (const docItem of documentsNeeded.slice(0, 20)) {
+          if (typeof docItem === 'string' && docItem.trim()) {
+            const docSafety = evaluateSafetyAndOpsec(docItem);
+            if (!docSafety.allowed) {
+              return res.status(403).json({
+                allowed: false,
+                blockedReason: docSafety.blockedReason,
+                safetyNotice: docSafety.safetyNotice,
+              });
+            }
+            sanitizedDocs.push(docSafety.sanitizedText);
+          }
+        }
+      }
+
+      const sanitizedSchemes = Array.isArray(citedSchemes)
+        ? citedSchemes
+            .filter((s) => s && typeof s.title === 'string')
+            .slice(0, 10)
+            .map((s) => ({
+              title: s.title.trim().slice(0, 200),
+              officialSourceUrl:
+                typeof s.officialSourceUrl === 'string' && /^https:\/\//i.test(s.officialSourceUrl.trim())
+                  ? s.officialSourceUrl.trim()
+                  : '',
+            }))
+        : [];
+
+      const requestedLanguage =
+        typeof language === 'string' && VALID_LANGUAGES.has(language.trim())
+          ? language.trim()
+          : 'en';
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="Sainik-Sambal-Welfare-Brief.pdf"',
+      );
+
+      await generateWelfareBriefPdf(
+        {
+          answer: answerSafety.sanitizedText,
+          nextSteps: sanitizedSteps,
+          documentsNeeded: sanitizedDocs,
+          citedSchemes: sanitizedSchemes,
+          userContext: normalizeUserContext(userContext),
+          language: requestedLanguage,
+        },
+        res,
+      );
+      return undefined;
+    } catch (error) {
+      if (!res.headersSent) {
+        return next(error);
+      }
+      return undefined;
+    }
+  });
 
   return router;
 }

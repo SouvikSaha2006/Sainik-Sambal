@@ -104,3 +104,44 @@ export async function checkEligibility({ schemeId, userContext }) {
 export async function fetchPlaybooks() {
   return requestJson('/playbooks');
 }
+
+/**
+ * Requests a stamped official A4 PDF brief from the backend and triggers a browser download.
+ * @param {object} payload - Brief payload (`answer`, `nextSteps`, `documentsNeeded`, `citedSchemes`, `userContext`, `language`).
+ * @returns {Promise<void>}
+ */
+export async function downloadWelfareBriefPdf(payload) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/brief/pdf`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errBody = await response.json().catch(() => ({}));
+      throw new Error(errBody.error || errBody.safetyNotice || 'Failed to generate PDF brief.');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Sainik-Sambal-Welfare-Brief.pdf';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('PDF generation timed out. Please try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
