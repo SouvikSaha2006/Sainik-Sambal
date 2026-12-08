@@ -1,12 +1,14 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Header from './components/Header.jsx';
 import OpsecBanner from './components/OpsecBanner.jsx';
 import ContextSidebar from './components/ContextSidebar.jsx';
 import AssistantPanel from './components/AssistantPanel.jsx';
 import LifeEventPlaybooks from './components/LifeEventPlaybooks.jsx';
+import DocumentReadiness from './components/DocumentReadiness.jsx';
 import SchemeDirectory from './components/SchemeDirectory.jsx';
 import Footer from './components/Footer.jsx';
 import { getTranslations } from './i18n/translations.js';
+import { STORAGE_KEY } from './utils/readinessUtils.js';
 import {
   useSchemes,
   useAssistant,
@@ -27,6 +29,30 @@ export default function App() {
   const [language, setLanguage] = useState('en');
   const [highContrast, setHighContrast] = useState(false);
   const [userContext, setUserContext] = useState(INITIAL_CONTEXT);
+  const [checkedDocs, setCheckedDocs] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedDocs));
+    } catch {
+      // Ignore storage quota errors in private browsing modes
+    }
+  }, [checkedDocs]);
+
+  const handleToggleDoc = useCallback((docName) => {
+    setCheckedDocs((prev) => ({ ...prev, [docName]: !prev[docName] }));
+  }, []);
+
+  const handleResetDocs = useCallback(() => {
+    setCheckedDocs({});
+  }, []);
 
   const t = getTranslations(language);
   const { schemes, loading: schemesLoading } = useSchemes();
@@ -103,11 +129,18 @@ export default function App() {
           error={playbooksError}
         />
 
+        <DocumentReadiness
+          checkedDocs={checkedDocs}
+          onToggleDoc={handleToggleDoc}
+          onResetDocs={handleResetDocs}
+        />
+
         <SchemeDirectory
           t={t}
           schemes={schemes}
           loading={schemesLoading}
           userContext={userContext}
+          checkedDocs={checkedDocs}
           onResetFilters={handleResetFilters}
         />
       </main>
