@@ -1,0 +1,332 @@
+[
+  {
+    "id": "pmss-ksb",
+    "title": "Prime Minister's Scholarship Scheme (PMSS - KSB)",
+    "category": "education",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Veteran", "Veer Nari", "Dependent"],
+    "summary": "Monthly scholarship support for dependent wards and widows of Ex-Servicemen and Ex-Coast Guard personnel pursuing recognized first professional degree courses such as B.Tech, MBBS, BDS, BBA, BCA, and B.Sc (Nursing).",
+    "eligibilityCriteria": [
+      "Applicant must be a dependent ward or widow of an Ex-Serviceman (ESM) or Ex-Coast Guard personnel.",
+      "Minimum 60% marks in Minimum Educational Qualification (10+2, Diploma, or Graduation as applicable).",
+      "Enrolled in the first year of an approved professional degree course recognized by AICTE, MCI, UGC, or equivalent regulatory body.",
+      "Maximum of two wards per ESM family are eligible."
+    ],
+    "requiredDocuments": [
+      "Ex-Serviceman / Widow Identity Card issued by Zila Sainik Board (ZSB)",
+      "Discharge Book / PPO (Pension Payment Order) copy",
+      "Bonafide Certificate from the educational institution",
+      "10+2 / Qualifying examination mark sheet",
+      "Aadhaar Card and Aadhaar-linked bank account passbook / cancelled cheque"
+    ],
+    "applicationSteps": [
+      "Register on the official Kendriya Sainik Board (KSB) portal (ksb.gov.in).",
+      "Complete the online PMSS application form under the Scholarship section.",
+      "Upload scanned copies of the bonafide certificate, mark sheets, PPO/Discharge Book, and bank details.",
+      "Submit the application and track verification status through the Zila Sainik Board and KSB."
+    ],
+    "officialSourceName": "Kendriya Sainik Board (KSB), Ministry of Defence",
+    "officialSourceUrl": "https://ksb.gov.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "echs-healthcare",
+    "title": "Ex-Servicemen Contributory Health Scheme (ECHS)",
+    "category": "healthcare",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Veteran", "Veer Nari", "Dependent"],
+    "summary": "Comprehensive cashless outpatient and inpatient healthcare coverage for Ex-Servicemen pensioners, Veer Naris, and their eligible dependents through ECHS polyclinics, service hospitals, and empanelled private hospitals.",
+    "eligibilityCriteria": [
+      "Must be an Ex-Serviceman drawing pension/disability pension, or a Veer Nari / family pensioner.",
+      "Eligible dependents include spouse, dependent children, and wholly dependent parents subject to income limits.",
+      "Valid 64 KB ECHS Smart Card (or temporary slip pending card issuance) is mandatory."
+    ],
+    "requiredDocuments": [
+      "Pension Payment Order (PPO) or Discharge Book",
+      "ESM Identity Card",
+      "PAN Card and Aadhaar Card of beneficiary and dependents",
+      "Passport-size photographs and blood group details",
+      "Proof of one-time ECHS contribution payment (where applicable)"
+    ],
+    "applicationSteps": [
+      "Apply online via the official ECHS portal (echs.gov.in) for the 64 KB ECHS Smart Card.",
+      "Upload required documents, photographs, and pay the applicable one-time contribution online.",
+      "Complete verification at the selected parent ECHS Polyclinic or Station Headquarters.",
+      "Collect the ECHS Smart Card and use it at ECHS Polyclinics or empanelled hospitals."
+    ],
+    "officialSourceName": "Central Organisation ECHS, Ministry of Defence",
+    "officialSourceUrl": "https://echs.gov.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "sparsh-pension",
+    "title": "SPARSH Pension Portal & Family Pension",
+    "category": "welfare",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Veteran", "Veer Nari", "Dependent"],
+    "summary": "System for Pension Administration (Raksha) is the centralized web-based platform for sanction, disbursement, PPO download, grievance redressal, and Digital Life Certificate (DLC) submission for defence pensioners and family pensioners.",
+    "eligibilityCriteria": [
+      "Applicable to Defence Pensioners, Family Pensioners, and Veer Naris whose pension has been migrated to SPARSH.",
+      "Annual Life Certificate (Jeevan Pramaan / DLC) submission is required to ensure uninterrupted pension disbursement."
+    ],
+    "requiredDocuments": [
+      "SPARSH PPO number / Legacy PPO number",
+      "Aadhaar Card and PAN Card",
+      "Registered mobile number linked with SPARSH",
+      "Bank account details (linked to PPO)",
+      "Death certificate of pensioner (for initiating Family Pension claim)"
+    ],
+    "applicationSteps": [
+      "Log in to the SPARSH portal (sparsh.defencepension.gov.in) using SPARSH credentials.",
+      "Verify profile details, download e-PPO, or submit Pensioner Data Verification (PDV).",
+      "Submit Digital Life Certificate annually via SPARSH, Jeevan Pramaan app, or nearest SPARSH Service Centre / CSC.",
+      "For family pension initiation or discrepancies, raise a grievance on SPARSH or visit the nearest Defence Pension Disbursing Office / Bank SPARSH Centre."
+    ],
+    "officialSourceName": "Principal Controller of Defence Accounts (Pensions) - SPARSH",
+    "officialSourceUrl": "https://sparsh.defencepension.gov.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "ksb-financial-assistance",
+    "title": "Kendriya Sainik Board (KSB) Financial Assistance (Penury, Education, Marriage, Medical)",
+    "category": "welfare",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Veteran", "Veer Nari", "Dependent"],
+    "summary": "Direct financial grants from KSB and Armed Forces Flag Day Fund for non-pensioner Ex-Servicemen and widows, covering Penury Grant, Daughter's Marriage Grant, Education Grant, Orphan Grant, and Medical Treatment Grant.",
+    "eligibilityCriteria": [
+      "Applicant must be a registered Ex-Serviceman (generally Havildar/equivalent rank and below for most grants) or their widow/dependent.",
+      "Non-pensioner status or income ceiling criteria apply depending on the specific grant (e.g., Penury, Education, Marriage).",
+      "Must not be receiving similar financial assistance from another government department for the same purpose."
+    ],
+    "requiredDocuments": [
+      "ESM / Widow Identity Card issued by Zila Sainik Board",
+      "Discharge Book / Service Particulars",
+      "Bank account details (SBI/PNB or Aadhaar-linked account as specified)",
+      "Grant-specific proof (e.g., Marriage Card/Certificate, School Bonafide, Medical Bills & Non-ECHS certificate)",
+      "Income certificate or self-declaration of non-pensioner status"
+    ],
+    "applicationSteps": [
+      "Register as an ESM/Widow on the KSB portal (ksb.gov.in).",
+      "Select the relevant financial assistance scheme (Penury, Education, Marriage, or Medical Grant).",
+      "Fill in the online form and upload self-attested supporting documents.",
+      "Visit the respective Zila Sainik Board (ZSB) for physical verification and recommendation to RSB/KSB."
+    ],
+    "officialSourceName": "Kendriya Sainik Board (KSB), Department of Ex-Servicemen Welfare",
+    "officialSourceUrl": "https://ksb.gov.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "affdf-support",
+    "title": "Armed Forces Flag Day Fund (AFFDF)",
+    "category": "welfare",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Veteran", "Veer Nari", "Dependent"],
+    "summary": "Central welfare fund administered by KSB to provide rehabilitation, mobility aids (modified scooters), serious ailment grants, house repair grants, and institutional support for disabled soldiers, Veer Naris, and indigent veterans.",
+    "eligibilityCriteria": [
+      "Disabled Ex-Servicemen, Veer Naris, and non-pensioner ESM/dependents in distress.",
+      "Specific grants (such as Modified Scooter for 50%+ disability or Serious Ailment Grant) have defined medical and rank criteria."
+    ],
+    "requiredDocuments": [
+      "ESM / Veer Nari Identity Card",
+      "Discharge Book and Disability Assessment Certificate (if applicable)",
+      "Medical board proceedings or specialist hospital estimate (for medical/mobility grants)",
+      "Zila Sainik Board recommendation certificate"
+    ],
+    "applicationSteps": [
+      "Prepare the application through the online KSB portal or respective Zila Sainik Board.",
+      "Attach disability, medical, or distress documentation as required by the specific AFFDF sub-scheme.",
+      "Complete ZSB and Rajya Sainik Board (RSB) endorsement before final sanction by KSB."
+    ],
+    "officialSourceName": "Department of Ex-Servicemen Welfare / KSB",
+    "officialSourceUrl": "https://www.desw.gov.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "awwa-afwwa-nwwa",
+    "title": "AWWA / AFWWA / NWWA Family Support & Skill Programs",
+    "category": "welfare",
+    "eligibleBranches": ["Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Serving", "Veteran", "Veer Nari", "Dependent"],
+    "summary": "Service-specific family welfare associations (Army Wives Welfare Association, Air Force Wives Welfare Association, Navy Welfare and Wellness Association) offering vocational skill training, Asha schools for differently-abled children, Veer Nari hostels, and entrepreneurial grants.",
+    "eligibilityCriteria": [
+      "Spouses, children, and dependents of serving and retired personnel of the Indian Army (AWWA), Indian Air Force (AFWWA), or Indian Navy (NWWA).",
+      "Special priority and dedicated rehabilitation schemes for Veer Naris and families of battle casualties."
+    ],
+    "requiredDocuments": [
+      "Serving Dependent Card / ESM Identity Card / Veer Nari Card",
+      "Service particulars of the personnel",
+      "Aadhaar Card and passport-size photographs",
+      "Course or scholarship application form from the local station welfare centre"
+    ],
+    "applicationSteps": [
+      "Contact the local Unit / Station AWWA, AFWWA, or NWWA Welfare Cell.",
+      "Inquire about active vocational courses, educational scholarships, or Veer Nari assistance cells.",
+      "Submit the prescribed application form with dependent identity proof through the station welfare office."
+    ],
+    "officialSourceName": "Indian Armed Forces Official Portals",
+    "officialSourceUrl": "https://indianarmy.nic.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "awes-kv-admission",
+    "title": "Army Welfare Education Society (AWES) & Kendriya Vidyalaya Priority Admission",
+    "category": "education",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Serving", "Veteran", "Veer Nari", "Dependent"],
+    "summary": "Priority school admission in Kendriya Vidyalayas (Category I for Defence) and Army Public Schools / AWES professional colleges (engineering, management, law, nursing) with reserved seats and fee concessions for wards of serving personnel, veterans, and Veer Naris.",
+    "eligibilityCriteria": [
+      "Wards of serving Armed Forces personnel, Ex-Servicemen, and Veer Naris.",
+      "Priority Category I in Kendriya Vidyalayas for transferable Defence personnel.",
+      "AWES professional colleges reserve specific seats and offer scholarships/concessions for battle casualty wards."
+    ],
+    "requiredDocuments": [
+      "Serving Certificate / Service Particular Certificate (from Unit/Record Office)",
+      "Discharge Book / ESM Identity Card (for Veterans)",
+      "Birth Certificate and Transfer Certificate of the child",
+      "Transfer order copies (for mid-session/priority KV admission)",
+      "Veer Nari / Battle Casualty certificate (if applicable for fee waiver/priority)"
+    ],
+    "applicationSteps": [
+      "For Kendriya Vidyalaya admission, apply on the official KVS Admission Portal (kvsangathan.nic.in) under Priority Category I.",
+      "For Army Public Schools and AWES colleges, apply through the respective school or AWES portal (awesindia.com).",
+      "Submit unit-countersigned Serving Certificate or ESM/Veer Nari documentation during document verification."
+    ],
+    "officialSourceName": "Kendriya Vidyalaya Sangathan / AWES",
+    "officialSourceUrl": "https://kvsangathan.nic.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "esm-id-zsb",
+    "title": "Ex-Servicemen (ESM) Identity Card & Zila Sainik Board Registration",
+    "category": "documentation",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Veteran", "Veer Nari", "Dependent"],
+    "summary": "Mandatory registration at the local Zila Sainik Board (ZSB) upon retirement or bereavement to obtain the official ESM or Widow Identity Card, which unlocks all state and central welfare grants, scholarships, and reservation benefits.",
+    "eligibilityCriteria": [
+      "Retired Armed Forces personnel holding a valid Discharge Book, or their spouse/widow (Veer Nari).",
+      "Must register in the district of permanent residence or current settlement."
+    ],
+    "requiredDocuments": [
+      "Original Discharge Book / Release Order",
+      "PPO (Pension Payment Order) copy",
+      "Aadhaar Card and PAN Card",
+      "Passport-size photographs (individual and joint with spouse)",
+      "Death Certificate and Next-of-Kin (NOK) certificate (for Widow/Veer Nari registration)"
+    ],
+    "applicationSteps": [
+      "Register online on the KSB portal (ksb.gov.in) or visit the nearest Zila Sainik Board (ZSB) office.",
+      "Submit the ESM/Widow registration form along with original Discharge Book and PPO for verification.",
+      "Obtain the ZSB Registration Number and official ESM/Widow Identity Card."
+    ],
+    "officialSourceName": "Kendriya Sainik Board (KSB)",
+    "officialSourceUrl": "https://ksb.gov.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "veer-nari-rehabilitation",
+    "title": "Veer Nari (War Widow) Special Pension & Rehabilitation Support",
+    "category": "welfare",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Veer Nari", "Dependent"],
+    "summary": "Comprehensive support package for Veer Naris (war widows and widows of personnel who died in service), including Liberalised Family Pension, Ex-Gratia compensation, housing/land allotment assistance, and priority compassionate employment.",
+    "eligibilityCriteria": [
+      "Spouse / Next-of-Kin of Armed Forces personnel who laid down their lives in operations (battle casualty) or died in service.",
+      "Status must be documented via Battle Casualty / Physical Casualty Part II Order."
+    ],
+    "requiredDocuments": [
+      "Battle Casualty / Death Certificate issued by Service Headquarters / Record Office",
+      "Liberalised or Special Family Pension PPO",
+      "Veer Nari Identity Card from Zila Sainik Board",
+      "Aadhaar Card, PAN Card, and bank passbook",
+      "Marriage certificate / Next-of-Kin record"
+    ],
+    "applicationSteps": [
+      "Coordinate with the deceased soldier's Record Office and the dedicated Veer Nari / Grievance Cell at the respective Service HQ or DESW.",
+      "Obtain the Veer Nari Identity Card from the local Zila Sainik Board.",
+      "Verify Liberalised Family Pension and Ex-Gratia disbursement through SPARSH and Record Office.",
+      "Apply for state-level housing, education fee waivers, or compassionate employment via RSB/ZSB."
+    ],
+    "officialSourceName": "Department of Ex-Servicemen Welfare (DESW), Ministry of Defence",
+    "officialSourceUrl": "https://www.desw.gov.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "tele-manas-counseling",
+    "title": "Mental Health & Tele-MANAS / Military Family Counseling Resources",
+    "category": "healthcare",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Serving", "Veteran", "Veer Nari", "Dependent"],
+    "summary": "24x7 confidential mental health counseling and psychological support for military spouses, children, veterans, and serving families through the Government of India's Tele-MANAS helpline (14416) and Armed Forces Station Psychological Counseling Cells.",
+    "eligibilityCriteria": [
+      "Open to all Armed Forces personnel, veterans, Veer Naris, and their family members experiencing stress, isolation, bereavement, or transition challenges.",
+      "No prior referral required for Tele-MANAS 24x7 toll-free tele-counseling."
+    ],
+    "requiredDocuments": [
+      "No documents required for initial confidential Tele-MANAS tele-counseling (call 14416 or 1-800-891-4416)",
+      "Dependent Card / ECHS Card / ESM ID (only if referred to a Military Hospital Psychiatry Department or ECHS empanelled specialist)"
+    ],
+    "applicationSteps": [
+      "Call the toll-free 24x7 Tele-MANAS helpline at 14416 or 1-800-891-4416 in your preferred regional language.",
+      "For in-person station support, contact the local Station Health Organisation (SHO), Family Welfare Centre, or ECHS Polyclinic.",
+      "Request a referral to a Military Hospital or ECHS empanelled clinical psychologist if ongoing therapy is needed."
+    ],
+    "officialSourceName": "Tele-MANAS, Ministry of Health & Family Welfare",
+    "officialSourceUrl": "https://telemanas.mohfw.gov.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "csd-smart-card",
+    "title": "Canteen Stores Department (CSD) Smart Card for Dependents",
+    "category": "documentation",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Serving", "Veteran", "Veer Nari", "Dependent"],
+    "summary": "Smart Card facility enabling serving personnel, Ex-Servicemen, Veer Naris, and authorized dependents to purchase subsidized groceries, household goods, and AFD (Against Firm Demand) items at Unit Run Canteens (URCs).",
+    "eligibilityCriteria": [
+      "Serving Armed Forces personnel, pensioners/ESM, and Veer Naris.",
+      "Authorized dependents (spouse) can obtain a Dependent CSD Smart Card linked to the primary cardholder."
+    ],
+    "requiredDocuments": [
+      "Serving Identity Card / ESM Identity Card / PPO",
+      "Discharge Book (for Veterans)",
+      "Aadhaar Card and PAN Card",
+      "Passport-size photographs",
+      "Duly signed CSD Smart Card application form countersigned by Unit/OC or ZSB/URC"
+    ],
+    "applicationSteps": [
+      "Obtain and fill out the CSD Smart Card application form (Grocery and/or Liquor) from the nearest Unit Run Canteen (URC) or online CSD portal.",
+      "Get the form attested by the Commanding Officer (for serving) or Zila Sainik Board / URC Manager (for veterans/Veer Naris).",
+      "Submit the form with fee and KYC documents at the URC Smart Card counter for biometric/photo capture.",
+      "Collect the activated CSD Smart Card from the URC."
+    ],
+    "officialSourceName": "Canteen Stores Department (CSD), Ministry of Defence",
+    "officialSourceUrl": "https://csdindia.gov.in/",
+    "lastVerified": "2026-12-01"
+  },
+  {
+    "id": "e-sehat-teleconsultation",
+    "title": "E-Sehat / Tele-consultation & Emergency Medical Evacuation Guidance",
+    "category": "healthcare",
+    "eligibleBranches": ["All", "Army", "Navy", "Air Force"],
+    "eligibleStatuses": ["Serving", "Veteran", "Veer Nari", "Dependent"],
+    "summary": "Remote medical tele-consultation through ECHS/e-Sanjeevani and clear emergency admission protocols allowing ECHS beneficiaries and serving families to seek immediate treatment at the nearest empanelled or non-empanelled hospital in life-threatening emergencies.",
+    "eligibilityCriteria": [
+      "Valid ECHS Smart Card / Serving Dependent Card for emergency admission and reimbursement.",
+      "Tele-consultation is available to all beneficiaries for routine medical advice and follow-up prescriptions."
+    ],
+    "requiredDocuments": [
+      "ECHS Smart Card or Serving Dependent Identity Card",
+      "Emergency Admission Certificate from the treating hospital",
+      "Original hospital bills, discharge summary, and investigation reports (for reimbursement claims)",
+      "Intimation to nearest ECHS Polyclinic within 48 hours of emergency admission"
+    ],
+    "applicationSteps": [
+      "In a life-threatening medical emergency, admit the patient immediately to the nearest ECHS empanelled hospital (or nearest hospital if no empanelled facility is reachable).",
+      "Inform the parent/nearest ECHS Polyclinic within 48 hours of admission with the Emergency Certificate.",
+      "For non-emergency remote consultations, use e-Sanjeevani (esanjeevani.mohfw.gov.in) or book an ECHS Polyclinic appointment.",
+      "Submit emergency reimbursement claims online via the ECHS BPA (Bill Processing Agency) portal if treated at a non-empanelled hospital."
+    ],
+    "officialSourceName": "Central Organisation ECHS / National Teleconsultation Service",
+    "officialSourceUrl": "https://echs.gov.in/",
+    "lastVerified": "2026-12-01"
+  }
+]
