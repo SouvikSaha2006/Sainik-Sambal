@@ -1,0 +1,105 @@
+import React, { useState, useCallback } from 'react';
+import Header from './components/Header.jsx';
+import OpsecBanner from './components/OpsecBanner.jsx';
+import ContextSidebar from './components/ContextSidebar.jsx';
+import AssistantPanel from './components/AssistantPanel.jsx';
+import SchemeDirectory from './components/SchemeDirectory.jsx';
+import Footer from './components/Footer.jsx';
+import { getTranslations } from './i18n/translations.js';
+import { useSchemes, useAssistant, useEligibility } from './hooks/useWelfareApp.js';
+
+const INITIAL_CONTEXT = {
+  branch: 'All',
+  status: 'All',
+  category: 'All',
+};
+
+/**
+ * Root application component for SAINIK SAMBAL.
+ */
+export default function App() {
+  const [language, setLanguage] = useState('en');
+  const [highContrast, setHighContrast] = useState(false);
+  const [userContext, setUserContext] = useState(INITIAL_CONTEXT);
+
+  const t = getTranslations(language);
+  const { schemes, loading: schemesLoading } = useSchemes();
+  const assistantState = useAssistant();
+  const eligibilityState = useEligibility();
+
+  const handleContextChange = useCallback((patch) => {
+    setUserContext((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setUserContext(INITIAL_CONTEXT);
+  }, []);
+
+  const handleAsk = useCallback(
+    (query) => {
+      assistantState.ask({ query, userContext, language });
+    },
+    [assistantState, userContext, language],
+  );
+
+  const handleCheckEligibility = useCallback(
+    (schemeId) => {
+      eligibilityState.verify({ schemeId, userContext });
+    },
+    [eligibilityState, userContext],
+  );
+
+  return (
+    <div className={`min-h-screen flex flex-col bg-alabaster text-regimental ${highContrast ? 'high-contrast' : ''}`}>
+      <a href="#main-content" className="skip-link">
+        {t.skipToContent}
+      </a>
+
+      <Header
+        t={t}
+        language={language}
+        onLanguageChange={setLanguage}
+        highContrast={highContrast}
+        onToggleHighContrast={() => setHighContrast((prev) => !prev)}
+      />
+
+      <OpsecBanner message={t.opsecBanner} />
+
+      <main
+        id="main-content"
+        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-4">
+            <ContextSidebar
+              t={t}
+              userContext={userContext}
+              onContextChange={handleContextChange}
+              schemes={schemes}
+              eligibilityState={eligibilityState}
+              onCheckEligibility={handleCheckEligibility}
+            />
+          </div>
+
+          <div className="lg:col-span-8">
+            <AssistantPanel
+              t={t}
+              assistantState={assistantState}
+              onAsk={handleAsk}
+            />
+          </div>
+        </div>
+
+        <SchemeDirectory
+          t={t}
+          schemes={schemes}
+          loading={schemesLoading}
+          userContext={userContext}
+          onResetFilters={handleResetFilters}
+        />
+      </main>
+
+      <Footer t={t} />
+    </div>
+  );
+}

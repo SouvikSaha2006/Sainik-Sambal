@@ -1,0 +1,98 @@
+/**
+ * @fileoverview HTTP client for SAINIK SAMBAL backend API with timeout and structured error handling.
+ */
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/$/, '');
+const DEFAULT_TIMEOUT_MS = 15_000;
+
+/**
+ * Executes a fetch request with an AbortController timeout and JSON parsing.
+ * @param {string} endpoint - API endpoint path starting with '/'.
+ * @param {RequestInit} [options={}] - Fetch options.
+ * @returns {Promise<any>} Parsed JSON response body.
+ */
+async function requestJson(endpoint, options = {}) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+      },
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      const error = new Error(data.error || data.safetyNotice || `Request failed (${response.status})`);
+      error.status = response.status;
+      error.payload = data;
+      throw error;
+    }
+
+    return data;
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error('Request timed out. Please verify the backend server is running.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * Fetches verified welfare schemes with optional context filters.
+ * @param {object} [filters={}] - Filter parameters `{ category, branch, status, search }`.
+ * @returns {Promise<{ count: number, schemes: object[] }>}
+ */
+export async function fetchSchemes(filters = {}) {
+  const params = new URLSearchParams();
+  if (filters.category && filters.category !== 'All') params.set('category', filters.category);
+  if (filters.branch && filters.branch !== 'All') params.set('branch', filters.branch);
+  if (filters.status && filters.status !== 'All') params.set('status', filters.status);
+  if (filters.search && filters.search.trim()) params.set('search', filters.search.trim());
+
+  const queryString = params.toString();
+  return requestJson(`/schemes${queryString ? `?${queryString}` : ''}`);
+}
+
+/**
+ * Submits a civilian welfare question to the AI assistant.
+ * @param {object} params - Query payload.
+ * @param {string} params.query - User question text.
+ * @param {object} [params.userContext] - `{ branch, status, category }`.
+ * @param {string} [params.language='en'] - Language code (`en`, `hi`, `bn`, `ta`).
+ * @returns {Promise<object>} Structured AI guidance or OPSEC block notice.
+ */
+export async function queryAssistant({ query, userContext, language = 'en' }) {
+  try {
+    return await requestJson('/assistant/query', {
+      method: 'POST',
+      body: JSON.stringify({ query, userContext, language }),
+    });
+  } catch (error) {
+    if (error.status === 403 && error.payload?.blockedReason) {
+      return error.payload;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Checks deterministic eligibility for a selected scheme and user context.
+ * @param {object} params - Eligibility check payload.
+ * @param {string} params.schemeId - Verified scheme ID.
+ * @param {object} [params.userContext] - `{ branch, status }`.
+ * @returns {Promise<object>} Eligibility breakdown and required documents.
+ */
+export async function checkEligibility({ schemeId, userContext }) {
+  return requestJson('/eligibility/check', {
+    method: 'POST',
+    body: JSON.stringify({ schemeId, userContext }),
+  });
+}

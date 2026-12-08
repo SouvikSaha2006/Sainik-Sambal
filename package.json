@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "server": "npm --prefix server start",
     "dev:server": "npm --prefix server run dev",
     "client": "npm --prefix client run dev",
