@@ -96,3 +96,11 @@ export async function checkEligibility({ schemeId, userContext }) {
     body: JSON.stringify({ schemeId, userContext }),
   });
 }
+
+/**
+ * Fetches curated Life-Event Action Playbooks from the backend.
+ * @returns {Promise<{ count: number, playbooks: object[] }>}
+ */
+export async function fetchPlaybooks() {
+  return requestJson('/playbooks');
+}

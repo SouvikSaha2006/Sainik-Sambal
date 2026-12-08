@@ -15,6 +15,7 @@ import {
   generateWelfareGuidance,
   MANDATORY_DISCLAIMER,
 } from '../services/geminiService.js';
+import { getAllPlaybooks, getPlaybookById } from '../services/playbookEngine.js';
 import { createCache, cacheMiddleware } from '../middleware/cache.js';
 
 const VALID_LANGUAGES = new Set(['en', 'hi', 'bn', 'ta']);
@@ -57,6 +58,7 @@ export function createAssistantRouter() {
   const router = Router();
   const schemeCache = createCache({ ttlMs: TEN_MINUTES_MS, maxEntries: 200 });
   const eligibilityCache = createCache({ ttlMs: TEN_MINUTES_MS, maxEntries: 200 });
+  const playbookCache = createCache({ ttlMs: TEN_MINUTES_MS, maxEntries: 50 });
 
   router.get('/health', (_req, res) => {
     res.json({
@@ -192,6 +194,32 @@ export function createAssistantRouter() {
         schemeTitle: scheme.title,
         ...result,
       });
+    },
+  );
+
+  router.get(
+    '/playbooks',
+    cacheMiddleware(playbookCache, () => 'all-playbooks'),
+    (_req, res) => {
+      const playbooks = getAllPlaybooks();
+      return res.json({
+        count: playbooks.length,
+        playbooks,
+      });
+    },
+  );
+
+  router.get(
+    '/playbooks/:id',
+    cacheMiddleware(playbookCache, (req) => `playbook:${req.params.id}`),
+    (req, res) => {
+      const playbook = getPlaybookById(req.params.id);
+      if (!playbook) {
+        return res.status(404).json({
+          error: `Life-event playbook "${req.params.id}" was not found.`,
+        });
+      }
+      return res.json({ playbook });
     },
   );
 

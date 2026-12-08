@@ -3,10 +3,16 @@ import Header from './components/Header.jsx';
 import OpsecBanner from './components/OpsecBanner.jsx';
 import ContextSidebar from './components/ContextSidebar.jsx';
 import AssistantPanel from './components/AssistantPanel.jsx';
+import LifeEventPlaybooks from './components/LifeEventPlaybooks.jsx';
 import SchemeDirectory from './components/SchemeDirectory.jsx';
 import Footer from './components/Footer.jsx';
 import { getTranslations } from './i18n/translations.js';
-import { useSchemes, useAssistant, useEligibility } from './hooks/useWelfareApp.js';
+import {
+  useSchemes,
+  useAssistant,
+  useEligibility,
+  usePlaybooks,
+} from './hooks/useWelfareApp.js';
 
 const INITIAL_CONTEXT = {
   branch: 'All',
@@ -24,6 +30,7 @@ export default function App() {
 
   const t = getTranslations(language);
   const { schemes, loading: schemesLoading } = useSchemes();
+  const { playbooks, loading: playbooksLoading, error: playbooksError } = usePlaybooks();
   const assistantState = useAssistant();
   const eligibilityState = useEligibility();
 
@@ -89,6 +96,12 @@ export default function App() {
             />
           </div>
         </div>
+
+        <LifeEventPlaybooks
+          playbooks={playbooks}
+          loading={playbooksLoading}
+          error={playbooksError}
+        />
 
         <SchemeDirectory
           t={t}

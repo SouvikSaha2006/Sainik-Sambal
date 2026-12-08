@@ -4,7 +4,12 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { fetchSchemes, queryAssistant, checkEligibility } from '../services/api.js';
+import {
+  fetchSchemes,
+  queryAssistant,
+  checkEligibility,
+  fetchPlaybooks,
+} from '../services/api.js';
 
 /**
  * Loads and manages the verified welfare schemes directory.
@@ -106,4 +111,40 @@ export function useEligibility() {
   }, []);
 
   return { result, loading, error, verify, resetResult };
+}
+
+/**
+ * Loads curated Life-Event Action Playbooks.
+ * @returns {{ playbooks: object[], loading: boolean, error: string | null }}
+ */
+export function usePlaybooks() {
+  const [playbooks, setPlaybooks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const data = await fetchPlaybooks();
+        if (active) {
+          setPlaybooks(Array.isArray(data.playbooks) ? data.playbooks : []);
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.message || 'Failed to load life-event playbooks.');
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return { playbooks, loading, error };
 }
