@@ -4,6 +4,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { QUERY_LIMITS } from '../config/constants.js';
 
 const SCHEMES_URL = new URL('../data/welfareSchemes.json', import.meta.url);
 const WELFARE_SCHEMES = JSON.parse(readFileSync(SCHEMES_URL, 'utf-8'));
@@ -32,34 +33,28 @@ function tokenizeQuery(text) {
 /**
  * Checks whether a scheme matches the given branch, status, and category filters.
  * @param {object} scheme - Scheme record from the knowledge base.
- * @param {object} filters - Context filters `{ branch, status, category }`.
- * @returns {boolean}
+ * @param {object} [filters={}] - Context filters `{ branch, status, category }`.
+ * @returns {boolean} True if scheme satisfies all active filters.
  */
 function matchesContextFilters(scheme, filters = {}) {
   const { branch, status, category } = filters;
 
-  if (category && category !== 'All') {
-    if (scheme.category.toLowerCase() !== category.toLowerCase()) {
-      return false;
-    }
+  if (category && category !== 'All' && scheme.category.toLowerCase() !== category.toLowerCase()) {
+    return false;
   }
 
   if (branch && branch !== 'All') {
     const branchMatch =
       scheme.eligibleBranches.includes('All') ||
       scheme.eligibleBranches.some((b) => b.toLowerCase() === branch.toLowerCase());
-    if (!branchMatch) {
-      return false;
-    }
+    if (!branchMatch) return false;
   }
 
   if (status && status !== 'All') {
     const statusMatch = scheme.eligibleStatuses.some(
       (s) => s.toLowerCase() === status.toLowerCase(),
     );
-    if (!statusMatch) {
-      return false;
-    }
+    if (!statusMatch) return false;
   }
 
   return true;
@@ -69,7 +64,7 @@ function matchesContextFilters(scheme, filters = {}) {
  * Computes a deterministic relevance score for a scheme against query tokens.
  * @param {object} scheme - Scheme record.
  * @param {string[]} tokens - Normalized query tokens.
- * @param {object} userContext - Optional user context `{ branch, status, category }`.
+ * @param {object} [userContext={}] - Optional user context `{ branch, status, category }`.
  * @returns {number} Deterministic relevance score.
  */
 function scoreScheme(scheme, tokens, userContext = {}) {
@@ -93,19 +88,82 @@ function scoreScheme(scheme, tokens, userContext = {}) {
     if (stepsText.includes(token)) score += 1;
   }
 
-  if (userContext.branch && userContext.branch !== 'All') {
-    if (scheme.eligibleBranches.some((b) => b.toLowerCase() === userContext.branch.toLowerCase())) {
-      score += 1;
-    }
+  if (
+    userContext.branch &&
+    userContext.branch !== 'All' &&
+    scheme.eligibleBranches.some((b) => b.toLowerCase() === userContext.branch.toLowerCase())
+  ) {
+    score += 1;
   }
 
-  if (userContext.status && userContext.status !== 'All') {
-    if (scheme.eligibleStatuses.some((s) => s.toLowerCase() === userContext.status.toLowerCase())) {
-      score += 2;
-    }
+  if (
+    userContext.status &&
+    userContext.status !== 'All' &&
+    scheme.eligibleStatuses.some((s) => s.toLowerCase() === userContext.status.toLowerCase())
+  ) {
+    score += 2;
   }
 
   return score;
+}
+
+/**
+ * Evaluates branch applicability for a scheme.
+ * @param {object} scheme - Welfare scheme record.
+ * @param {string | undefined} branch - Selected branch.
+ * @returns {{ ok: boolean, matched?: string, verify?: string }}
+ */
+function evaluateBranchEligibility(scheme, branch) {
+  if (!branch || branch === 'All') {
+    return {
+      ok: true,
+      verify: 'Specify your service branch (Army, Navy, or Air Force) to confirm branch-specific applicability.',
+    };
+  }
+
+  const branchOk =
+    scheme.eligibleBranches.includes('All') ||
+    scheme.eligibleBranches.some((b) => b.toLowerCase() === branch.toLowerCase());
+
+  if (branchOk) {
+    return { ok: true, matched: `Service branch (${branch}) is covered under this scheme.` };
+  }
+
+  return {
+    ok: false,
+    verify: `Service branch (${branch}) is not listed among eligible branches: ${scheme.eligibleBranches.join(', ')}.`,
+  };
+}
+
+/**
+ * Evaluates beneficiary status applicability for a scheme.
+ * @param {object} scheme - Welfare scheme record.
+ * @param {string | undefined} status - Selected family status.
+ * @returns {{ ok: boolean, matched?: string, verify?: string }}
+ */
+function evaluateStatusEligibility(scheme, status) {
+  if (!status || status === 'All') {
+    return {
+      ok: true,
+      verify: 'Specify your status (Serving, Veteran, Veer Nari, or Dependent) for exact eligibility confirmation.',
+    };
+  }
+
+  const statusOk = scheme.eligibleStatuses.some(
+    (s) => s.toLowerCase() === status.toLowerCase(),
+  );
+
+  if (statusOk) {
+    return {
+      ok: true,
+      matched: `Applicant status (${status}) meets the primary beneficiary category.`,
+    };
+  }
+
+  return {
+    ok: false,
+    verify: `Applicant status (${status}) is outside the primary eligible statuses: ${scheme.eligibleStatuses.join(', ')}.`,
+  };
 }
 
 /**
@@ -156,20 +214,20 @@ export function getSchemeById(schemeId) {
  * @param {number} [limit=4] - Maximum number of schemes to return.
  * @returns {object[]} Ranked list of relevant schemes.
  */
-export function retrieveRelevantSchemes(query, userContext = {}, limit = 4) {
+export function retrieveRelevantSchemes(
+  query,
+  userContext = {},
+  limit = QUERY_LIMITS.DEFAULT_RETRIEVAL_LIMIT,
+) {
   const tokens = tokenizeQuery(query);
   const candidates = WELFARE_SCHEMES.filter((scheme) =>
     matchesContextFilters(scheme, userContext),
   );
 
   const pool = candidates.length > 0 ? candidates : WELFARE_SCHEMES;
-
-  const scored = pool.map((scheme) => ({
-    scheme,
-    score: scoreScheme(scheme, tokens, userContext),
-  }));
-
-  scored.sort((a, b) => b.score - a.score);
+  const scored = pool
+    .map((scheme) => ({ scheme, score: scoreScheme(scheme, tokens, userContext) }))
+    .sort((a, b) => b.score - a.score);
 
   const positiveMatches = scored.filter((item) => item.score > 0);
   if (positiveMatches.length > 0) {
@@ -201,48 +259,20 @@ export function checkEligibility(schemeId, userContext = {}) {
     };
   }
 
-  const { branch, status } = userContext;
-  const matchedCriteria = [];
-  const missingOrVerify = [];
+  const branchEval = evaluateBranchEligibility(scheme, userContext.branch);
+  const statusEval = evaluateStatusEligibility(scheme, userContext.status);
 
-  let branchOk = true;
-  if (branch && branch !== 'All') {
-    branchOk =
-      scheme.eligibleBranches.includes('All') ||
-      scheme.eligibleBranches.some((b) => b.toLowerCase() === branch.toLowerCase());
-    if (branchOk) {
-      matchedCriteria.push(`Service branch (${branch}) is covered under this scheme.`);
-    } else {
-      missingOrVerify.push(
-        `Service branch (${branch}) is not listed among eligible branches: ${scheme.eligibleBranches.join(', ')}.`,
-      );
-    }
-  } else {
-    missingOrVerify.push('Specify your service branch (Army, Navy, or Air Force) to confirm branch-specific applicability.');
-  }
+  const matchedCriteria = [branchEval.matched, statusEval.matched].filter(Boolean);
+  const missingOrVerify = [branchEval.verify, statusEval.verify].filter(Boolean);
 
-  let statusOk = true;
-  if (status && status !== 'All') {
-    statusOk = scheme.eligibleStatuses.some((s) => s.toLowerCase() === status.toLowerCase());
-    if (statusOk) {
-      matchedCriteria.push(`Applicant status (${status}) meets the primary beneficiary category.`);
-    } else {
-      missingOrVerify.push(
-        `Applicant status (${status}) is outside the primary eligible statuses: ${scheme.eligibleStatuses.join(', ')}.`,
-      );
-    }
-  } else {
-    missingOrVerify.push('Specify your status (Serving, Veteran, Veer Nari, or Dependent) for exact eligibility confirmation.');
-  }
-
-  for (const criterion of scheme.eligibilityCriteria) {
-    if (branchOk && statusOk) {
+  if (branchEval.ok && statusEval.ok) {
+    for (const criterion of scheme.eligibilityCriteria) {
       missingOrVerify.push(`Verify requirement: ${criterion}`);
     }
   }
 
   return {
-    eligible: branchOk && statusOk,
+    eligible: branchEval.ok && statusEval.ok,
     matchedCriteria,
     missingOrVerify,
     requiredDocuments: [...scheme.requiredDocuments],

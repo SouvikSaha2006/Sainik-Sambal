@@ -1,15 +1,102 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, AlertCircle, FileCheck2, SlidersHorizontal } from 'lucide-react';
+import {
+  BRANCH_OPTIONS,
+  CATEGORY_OPTIONS,
+  STATUS_OPTIONS,
+} from '../utils/constants.js';
 
-const BRANCHES = ['All', 'Army', 'Navy', 'Air Force'];
-const STATUSES = ['All', 'Serving', 'Veteran', 'Veer Nari', 'Dependent'];
-const CATEGORIES = [
-  { value: 'All', label: 'All' },
-  { value: 'education', label: 'Education' },
-  { value: 'healthcare', label: 'Healthcare' },
-  { value: 'documentation', label: 'Documentation' },
-  { value: 'welfare', label: 'Welfare' },
-];
+/**
+ * Reusable pill-button filter group for Branch and Family Status selectors.
+ */
+function FilterPillGroup({ legend, options, selectedValue, onSelect }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-xs font-semibold uppercase tracking-wider text-slate-military">
+        {legend}
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const active = selectedValue === option;
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onSelect(option)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                active
+                  ? 'bg-regimental text-alabaster border-regimental'
+                  : 'bg-alabaster text-regimental border-border-institutional hover:border-brass'
+              }`}
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * Renders deterministic eligibility evaluation output with matched criteria and required documents.
+ */
+function EligibilityResultCard({ t, result }) {
+  return (
+    <div
+      aria-live="polite"
+      className="rounded-lg border border-border-institutional bg-alabaster p-3.5 space-y-2.5 text-xs"
+    >
+      <div className="flex items-center gap-2 font-semibold">
+        {result.eligible ? (
+          <>
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+            <span className="text-emerald-800">{t.eligiblePass}</span>
+          </>
+        ) : (
+          <>
+            <AlertCircle className="w-4 h-4 text-safety shrink-0" aria-hidden="true" />
+            <span className="text-safety">{t.eligibleReview}</span>
+          </>
+        )}
+      </div>
+
+      {result.matchedCriteria?.length > 0 && (
+        <div>
+          <p className="font-semibold text-regimental mb-1">{t.matchedCriteria}:</p>
+          <ul className="list-disc pl-4 space-y-0.5 text-slate-military">
+            {result.matchedCriteria.map((item, idx) => (
+              <li key={idx}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {result.missingOrVerify?.length > 0 && (
+        <div>
+          <p className="font-semibold text-regimental mb-1">{t.verifyRequirements}:</p>
+          <ul className="list-disc pl-4 space-y-0.5 text-slate-military">
+            {result.missingOrVerify.slice(0, 3).map((item, idx) => (
+              <li key={idx}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {result.requiredDocuments?.length > 0 && (
+        <div>
+          <p className="font-semibold text-regimental mb-1">{t.requiredDocuments}:</p>
+          <ul className="list-disc pl-4 space-y-0.5 text-slate-military">
+            {result.requiredDocuments.slice(0, 4).map((doc, idx) => (
+              <li key={idx}>{doc}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Left sidebar with family context selectors and quick deterministic eligibility checker.
@@ -42,59 +129,19 @@ export default function ContextSidebar({
         <h2 className="font-serif text-2xl text-regimental">{t.sidebarTitle}</h2>
       </div>
 
-      {/* Service Branch */}
-      <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold uppercase tracking-wider text-slate-military">
-          {t.branchLabel}
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {BRANCHES.map((branch) => {
-            const active = userContext.branch === branch;
-            return (
-              <button
-                key={branch}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onContextChange({ branch })}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                  active
-                    ? 'bg-regimental text-alabaster border-regimental'
-                    : 'bg-alabaster text-regimental border-border-institutional hover:border-brass'
-                }`}
-              >
-                {branch}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      <FilterPillGroup
+        legend={t.branchLabel}
+        options={BRANCH_OPTIONS}
+        selectedValue={userContext.branch}
+        onSelect={(branch) => onContextChange({ branch })}
+      />
 
-      {/* Family Status */}
-      <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold uppercase tracking-wider text-slate-military">
-          {t.statusLabel}
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {STATUSES.map((status) => {
-            const active = userContext.status === status;
-            return (
-              <button
-                key={status}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onContextChange({ status })}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                  active
-                    ? 'bg-regimental text-alabaster border-regimental'
-                    : 'bg-alabaster text-regimental border-border-institutional hover:border-brass'
-                }`}
-              >
-                {status}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      <FilterPillGroup
+        legend={t.statusLabel}
+        options={STATUS_OPTIONS}
+        selectedValue={userContext.status}
+        onSelect={(status) => onContextChange({ status })}
+      />
 
       {/* Need Category */}
       <fieldset className="space-y-2">
@@ -102,7 +149,7 @@ export default function ContextSidebar({
           {t.categoryLabel}
         </legend>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.categoryLabel}>
-          {CATEGORIES.map((cat) => {
+          {CATEGORY_OPTIONS.map((cat) => {
             const active = userContext.category === cat.value;
             return (
               <button
@@ -168,59 +215,7 @@ export default function ContextSidebar({
           </p>
         )}
 
-        {result && (
-          <div
-            aria-live="polite"
-            className="rounded-lg border border-border-institutional bg-alabaster p-3.5 space-y-2.5 text-xs"
-          >
-            <div className="flex items-center gap-2 font-semibold">
-              {result.eligible ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
-                  <span className="text-emerald-800">{t.eligiblePass}</span>
-                </>
-              ) : (
-                <>
-                  <AlertCircle className="w-4 h-4 text-safety shrink-0" aria-hidden="true" />
-                  <span className="text-safety">{t.eligibleReview}</span>
-                </>
-              )}
-            </div>
-
-            {result.matchedCriteria?.length > 0 && (
-              <div>
-                <p className="font-semibold text-regimental mb-1">{t.matchedCriteria}:</p>
-                <ul className="list-disc pl-4 space-y-0.5 text-slate-military">
-                  {result.matchedCriteria.map((item, idx) => (
-                    <li key={idx}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {result.missingOrVerify?.length > 0 && (
-              <div>
-                <p className="font-semibold text-regimental mb-1">{t.verifyRequirements}:</p>
-                <ul className="list-disc pl-4 space-y-0.5 text-slate-military">
-                  {result.missingOrVerify.slice(0, 3).map((item, idx) => (
-                    <li key={idx}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {result.requiredDocuments?.length > 0 && (
-              <div>
-                <p className="font-semibold text-regimental mb-1">{t.requiredDocuments}:</p>
-                <ul className="list-disc pl-4 space-y-0.5 text-slate-military">
-                  {result.requiredDocuments.slice(0, 4).map((doc, idx) => (
-                    <li key={idx}>{doc}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
+        {result && <EligibilityResultCard t={t} result={result} />}
       </div>
     </aside>
   );

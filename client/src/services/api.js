@@ -2,21 +2,33 @@
  * @fileoverview HTTP client for SAINIK SAMBAL backend API with timeout and structured error handling.
  */
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/$/, '');
-const DEFAULT_TIMEOUT_MS = 15_000;
+import {
+  API_TIMEOUT_MS,
+  DEFAULT_LANGUAGE,
+  PDF_BRIEF_FILENAME,
+} from '../utils/constants.js';
+
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+).replace(/\/$/, '');
 
 /**
- * Executes a fetch request with an AbortController timeout and JSON parsing.
+ * Executes a fetch request with an AbortController timeout guard.
  * @param {string} endpoint - API endpoint path starting with '/'.
  * @param {RequestInit} [options={}] - Fetch options.
- * @returns {Promise<any>} Parsed JSON response body.
+ * @param {string} [timeoutMessage] - Custom timeout error message.
+ * @returns {Promise<Response>} Raw fetch Response object.
  */
-async function requestJson(endpoint, options = {}) {
+async function fetchWithTimeout(
+  endpoint,
+  options = {},
+  timeoutMessage = 'Request timed out. Please verify the backend server is running.',
+) {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    return await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       signal: controller.signal,
       headers: {
@@ -24,25 +36,36 @@ async function requestJson(endpoint, options = {}) {
         ...(options.headers || {}),
       },
     });
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      const error = new Error(data.error || data.safetyNotice || `Request failed (${response.status})`);
-      error.status = response.status;
-      error.payload = data;
-      throw error;
-    }
-
-    return data;
   } catch (err) {
     if (err.name === 'AbortError') {
-      throw new Error('Request timed out. Please verify the backend server is running.');
+      throw new Error(timeoutMessage);
     }
     throw err;
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+/**
+ * Executes a fetch request and parses JSON, throwing structured errors on non-2xx responses.
+ * @param {string} endpoint - API endpoint path starting with '/'.
+ * @param {RequestInit} [options={}] - Fetch options.
+ * @returns {Promise<any>} Parsed JSON response body.
+ */
+async function requestJson(endpoint, options = {}) {
+  const response = await fetchWithTimeout(endpoint, options);
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const error = new Error(
+      data.error || data.safetyNotice || `Request failed (${response.status})`,
+    );
+    error.status = response.status;
+    error.payload = data;
+    throw error;
+  }
+
+  return data;
 }
 
 /**
@@ -69,7 +92,7 @@ export async function fetchSchemes(filters = {}) {
  * @param {string} [params.language='en'] - Language code (`en`, `hi`, `bn`, `ta`).
  * @returns {Promise<object>} Structured AI guidance or OPSEC block notice.
  */
-export async function queryAssistant({ query, userContext, language = 'en' }) {
+export async function queryAssistant({ query, userContext, language = DEFAULT_LANGUAGE }) {
   try {
     return await requestJson('/assistant/query', {
       method: 'POST',
@@ -111,37 +134,27 @@ export async function fetchPlaybooks() {
  * @returns {Promise<void>}
  */
 export async function downloadWelfareBriefPdf(payload) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(`${API_BASE_URL}/brief/pdf`, {
+  const response = await fetchWithTimeout(
+    '/brief/pdf',
+    {
       method: 'POST',
-      signal: controller.signal,
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-    });
+    },
+    'PDF generation timed out. Please try again.',
+  );
 
-    if (!response.ok) {
-      const errBody = await response.json().catch(() => ({}));
-      throw new Error(errBody.error || errBody.safetyNotice || 'Failed to generate PDF brief.');
-    }
-
-    const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'Sainik-Sambal-Welfare-Brief.pdf';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.URL.revokeObjectURL(url);
-  } catch (err) {
-    if (err.name === 'AbortError') {
-      throw new Error('PDF generation timed out. Please try again.');
-    }
-    throw err;
-  } finally {
-    clearTimeout(timeoutId);
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => ({}));
+    throw new Error(errBody.error || errBody.safetyNotice || 'Failed to generate PDF brief.');
   }
+
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = PDF_BRIEF_FILENAME;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 }

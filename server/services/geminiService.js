@@ -5,16 +5,13 @@
  */
 
 import { GoogleGenAI } from '@google/genai';
+import {
+  DEFAULT_LANGUAGE,
+  GEMINI_CONFIG,
+  SUPPORTED_LANGUAGES,
+} from '../config/constants.js';
 
-export const MANDATORY_DISCLAIMER =
-  'This platform provides general welfare guidance and does not replace official authorities or provide legal, financial, or medical advice.';
-
-const SUPPORTED_LANGUAGES = {
-  en: 'English',
-  hi: 'Hindi (Devanagari script)',
-  bn: 'Bengali (Bangla script)',
-  ta: 'Tamil (Tamil script)',
-};
+export const MANDATORY_DISCLAIMER = GEMINI_CONFIG.MANDATORY_DISCLAIMER;
 
 /**
  * Builds the strict system prompt grounding Gemini in retrieved schemes only.
@@ -22,7 +19,7 @@ const SUPPORTED_LANGUAGES = {
  * @returns {string} System instruction string.
  */
 function buildSystemPrompt(language) {
-  const languageLabel = SUPPORTED_LANGUAGES[language] || SUPPORTED_LANGUAGES.en;
+  const languageLabel = SUPPORTED_LANGUAGES[language] || SUPPORTED_LANGUAGES[DEFAULT_LANGUAGE];
 
   return [
     'You are SAINIK SAMBAL, a compassionate, accurate welfare guidance assistant for Indian Armed Forces families (Serving personnel, Veterans, Veer Naris, and Dependents).',
@@ -45,7 +42,7 @@ function buildSystemPrompt(language) {
 /**
  * Formats retrieved schemes into a compact JSON context block for the prompt.
  * @param {object[]} schemes - Retrieved scheme records.
- * @returns {string}
+ * @returns {string} Pretty-printed JSON context string.
  */
 function formatSchemeContext(schemes) {
   return JSON.stringify(
@@ -68,6 +65,34 @@ function formatSchemeContext(schemes) {
 }
 
 /**
+ * Builds the user prompt combining family context, query, and grounding schemes.
+ * @param {string} query - Sanitized user query.
+ * @param {object[]} retrievedSchemes - Retrieved scheme records.
+ * @param {object} userContext - Family context `{ branch, status, category }`.
+ * @returns {string} Formatted user prompt.
+ */
+function buildUserPrompt(query, retrievedSchemes, userContext) {
+  const contextLine = `User Context: Branch=${userContext.branch || 'All'}, Status=${userContext.status || 'All'}, Category=${userContext.category || 'All'}`;
+  return [
+    contextLine,
+    `User Question: ${query}`,
+    '',
+    'Verified Welfare Schemes Context:',
+    formatSchemeContext(retrievedSchemes),
+  ].join('\n');
+}
+
+/**
+ * Filters a list to non-empty trimmed strings.
+ * @param {unknown} list - Candidate array.
+ * @returns {string[]} Non-empty strings.
+ */
+function filterNonEmptyStrings(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((item) => typeof item === 'string' && item.trim().length > 0);
+}
+
+/**
  * Normalizes and validates parsed AI response fields against the required schema.
  * @param {object} raw - Parsed JSON object from Gemini.
  * @param {object[]} retrievedSchemes - Grounding schemes for citation fallback.
@@ -86,28 +111,48 @@ function normalizeStructuredResponse(raw, retrievedSchemes) {
     officialSourceUrl: s.officialSourceUrl,
   }));
 
+  const rawCitations = Array.isArray(raw?.citedSchemes)
+    ? raw.citedSchemes
+        .filter((c) => c && typeof c.title === 'string' && typeof c.officialSourceUrl === 'string')
+        .map((c) => ({
+          id: typeof c.id === 'string' ? c.id : '',
+          title: c.title,
+          officialSourceUrl: c.officialSourceUrl,
+        }))
+    : [];
+
   return {
     answer:
       typeof raw?.answer === 'string' && raw.answer.trim().length > 0
         ? raw.answer.trim()
         : 'Based on our verified records, please review the recommended steps and official portals below.',
-    nextSteps: Array.isArray(raw?.nextSteps)
-      ? raw.nextSteps.filter((step) => typeof step === 'string' && step.trim().length > 0)
-      : [],
-    documentsNeeded: Array.isArray(raw?.documentsNeeded)
-      ? raw.documentsNeeded.filter((doc) => typeof doc === 'string' && doc.trim().length > 0)
-      : [],
-    citedSchemes:
-      Array.isArray(raw?.citedSchemes) && raw.citedSchemes.length > 0
-        ? raw.citedSchemes
-            .filter((c) => c && typeof c.title === 'string' && typeof c.officialSourceUrl === 'string')
-            .map((c) => ({
-              id: typeof c.id === 'string' ? c.id : '',
-              title: c.title,
-              officialSourceUrl: c.officialSourceUrl,
-            }))
-        : defaultCitations,
+    nextSteps: filterNonEmptyStrings(raw?.nextSteps),
+    documentsNeeded: filterNonEmptyStrings(raw?.documentsNeeded),
+    citedSchemes: rawCitations.length > 0 ? rawCitations : defaultCitations,
     disclaimer: MANDATORY_DISCLAIMER,
+  };
+}
+
+/**
+ * Returns the default fallback response when no matching schemes exist.
+ * @returns {{
+ *   answer: string,
+ *   nextSteps: string[],
+ *   documentsNeeded: string[],
+ *   citedSchemes: Array<{ id: string, title: string, officialSourceUrl: string }>,
+ *   disclaimer: string,
+ *   source: 'fallback'
+ * }}
+ */
+function buildEmptySchemeFallback() {
+  return {
+    answer:
+      'No exact matching welfare scheme was found in the current knowledge base. Please contact your nearest Zila Sainik Board (ZSB) or Record Office for official assistance.',
+    nextSteps: ['Visit your nearest Zila Sainik Board (ZSB) with your Discharge Book or Serving ID.'],
+    documentsNeeded: ['Service / ESM Identity Card', 'Aadhaar Card', 'PPO or Discharge Book'],
+    citedSchemes: [],
+    disclaimer: MANDATORY_DISCLAIMER,
+    source: 'fallback',
   };
 }
 
@@ -127,54 +172,38 @@ function normalizeStructuredResponse(raw, retrievedSchemes) {
  *   source: 'fallback'
  * }}
  */
-export function buildFallbackResponse(query, retrievedSchemes, language = 'en') {
+export function buildFallbackResponse(query, retrievedSchemes, language = DEFAULT_LANGUAGE) {
   if (!Array.isArray(retrievedSchemes) || retrievedSchemes.length === 0) {
-    return {
-      answer:
-        'No exact matching welfare scheme was found in the current knowledge base. Please contact your nearest Zila Sainik Board (ZSB) or Record Office for official assistance.',
-      nextSteps: ['Visit your nearest Zila Sainik Board (ZSB) with your Discharge Book or Serving ID.'],
-      documentsNeeded: ['Service / ESM Identity Card', 'Aadhaar Card', 'PPO or Discharge Book'],
-      citedSchemes: [],
-      disclaimer: MANDATORY_DISCLAIMER,
-      source: 'fallback',
-    };
+    return buildEmptySchemeFallback();
   }
 
   const primary = retrievedSchemes[0];
   const additionalTitles = retrievedSchemes.slice(1, 3).map((s) => s.title);
-
   const languageNote =
-    language !== 'en' && SUPPORTED_LANGUAGES[language]
+    language !== DEFAULT_LANGUAGE && SUPPORTED_LANGUAGES[language]
       ? ` (Note: Offline fallback mode active; displaying verified English records for requested language '${language}'.)`
       : '';
 
   const answerParts = [
     `Based on verified official records for "${query}", the most relevant scheme is ${primary.title}: ${primary.summary}`,
   ];
-
   if (additionalTitles.length > 0) {
     answerParts.push(`Related schemes you may also explore: ${additionalTitles.join('; ')}.`);
   }
 
-  const nextSteps = Array.from(
-    new Set(retrievedSchemes.slice(0, 2).flatMap((s) => s.applicationSteps.slice(0, 2))),
-  );
-
-  const documentsNeeded = Array.from(
-    new Set(retrievedSchemes.slice(0, 2).flatMap((s) => s.requiredDocuments)),
-  ).slice(0, 6);
-
-  const citedSchemes = retrievedSchemes.slice(0, 3).map((s) => ({
-    id: s.id,
-    title: s.title,
-    officialSourceUrl: s.officialSourceUrl,
-  }));
-
   return {
     answer: `${answerParts.join(' ')}${languageNote}`,
-    nextSteps,
-    documentsNeeded,
-    citedSchemes,
+    nextSteps: Array.from(
+      new Set(retrievedSchemes.slice(0, 2).flatMap((s) => s.applicationSteps.slice(0, 2))),
+    ),
+    documentsNeeded: Array.from(
+      new Set(retrievedSchemes.slice(0, 2).flatMap((s) => s.requiredDocuments)),
+    ).slice(0, 6),
+    citedSchemes: retrievedSchemes.slice(0, 3).map((s) => ({
+      id: s.id,
+      title: s.title,
+      officialSourceUrl: s.officialSourceUrl,
+    })),
     disclaimer: MANDATORY_DISCLAIMER,
     source: 'fallback',
   };
@@ -202,10 +231,10 @@ export async function generateWelfareGuidance({
   query,
   retrievedSchemes,
   userContext = {},
-  language = 'en',
+  language = DEFAULT_LANGUAGE,
 }) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const normalizedLang = SUPPORTED_LANGUAGES[language] ? language : 'en';
+  const normalizedLang = SUPPORTED_LANGUAGES[language] ? language : DEFAULT_LANGUAGE;
 
   if (!apiKey || !Array.isArray(retrievedSchemes) || retrievedSchemes.length === 0) {
     return buildFallbackResponse(query, retrievedSchemes, normalizedLang);
@@ -213,36 +242,23 @@ export async function generateWelfareGuidance({
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const systemInstruction = buildSystemPrompt(normalizedLang);
-
-    const userPrompt = [
-      `User Context: Branch=${userContext.branch || 'All'}, Status=${userContext.status || 'All'}, Category=${userContext.category || 'All'}`,
-      `User Question: ${query}`,
-      '',
-      'Verified Welfare Schemes Context:',
-      formatSchemeContext(retrievedSchemes),
-    ].join('\n');
-
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: userPrompt,
+      model: GEMINI_CONFIG.MODEL,
+      contents: buildUserPrompt(query, retrievedSchemes, userContext),
       config: {
-        systemInstruction,
+        systemInstruction: buildSystemPrompt(normalizedLang),
         responseMimeType: 'application/json',
-        temperature: 0.2,
+        temperature: GEMINI_CONFIG.TEMPERATURE,
       },
     });
 
-    const responseText = response?.text;
-    if (!responseText) {
+    if (!response?.text) {
       return buildFallbackResponse(query, retrievedSchemes, normalizedLang);
     }
 
-    const parsed = JSON.parse(responseText);
-    const normalized = normalizeStructuredResponse(parsed, retrievedSchemes);
-
+    const parsed = JSON.parse(response.text);
     return {
-      ...normalized,
+      ...normalizeStructuredResponse(parsed, retrievedSchemes),
       source: 'gemini',
     };
   } catch (error) {

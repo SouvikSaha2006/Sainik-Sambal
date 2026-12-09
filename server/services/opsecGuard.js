@@ -4,12 +4,10 @@
  * and block operationally sensitive (OPSEC) or classified military queries.
  */
 
-export const OPSEC_BLOCKED_REASON = 'OPSEC_RESTRICTION';
+import { OPSEC_MESSAGES, QUERY_LIMITS } from '../config/constants.js';
 
-export const OPSEC_SAFETY_NOTICE =
-  'For security and operational safety, Sainik Sambal strictly supports civilian family welfare and cannot process queries about military operations, troop deployments, or personnel service details. Please ask about welfare schemes, ECHS healthcare, or family scholarships.';
-
-const MAX_EVALUATION_LENGTH = 2000;
+export const OPSEC_BLOCKED_REASON = OPSEC_MESSAGES.BLOCKED_REASON;
+export const OPSEC_SAFETY_NOTICE = OPSEC_MESSAGES.SAFETY_NOTICE;
 
 const PII_RULES = [
   {
@@ -111,13 +109,13 @@ export function evaluateSafetyAndOpsec(inputText) {
     return {
       allowed: false,
       sanitizedText: '',
-      blockedReason: 'INVALID_INPUT',
+      blockedReason: OPSEC_MESSAGES.INVALID_INPUT_REASON,
       redactedFields: [],
-      safetyNotice: 'Please enter a valid welfare question.',
+      safetyNotice: OPSEC_MESSAGES.INVALID_INPUT_NOTICE,
     };
   }
 
-  const boundedText = inputText.trim().slice(0, MAX_EVALUATION_LENGTH);
+  const boundedText = inputText.trim().slice(0, QUERY_LIMITS.MAX_EVALUATION_LENGTH);
   const { sanitizedText, redactedFields } = redactSensitivePii(boundedText);
 
   if (containsOpsecRisk(sanitizedText)) {

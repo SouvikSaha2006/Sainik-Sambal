@@ -1,6 +1,6 @@
 /**
  * @fileoverview Custom React hooks for fetching schemes, querying the AI assistant,
- * and running deterministic eligibility checks.
+ * running deterministic eligibility checks, and persisting local document readiness.
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -10,6 +10,7 @@ import {
   checkEligibility,
   fetchPlaybooks,
 } from '../services/api.js';
+import { STORAGE_KEYS } from '../utils/constants.js';
 
 /**
  * Loads and manages the verified welfare schemes directory.
@@ -147,4 +148,41 @@ export function usePlaybooks() {
   }, []);
 
   return { playbooks, loading, error };
+}
+
+/**
+ * Persists checked core document readiness flags in localStorage without backend transmission.
+ * @returns {{
+ *   checkedDocs: Record<string, boolean>,
+ *   toggleDoc: (docName: string) => void,
+ *   resetDocs: () => void
+ * }}
+ */
+export function usePersistedCheckedDocs() {
+  const [checkedDocs, setCheckedDocs] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEYS.DOC_READINESS);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.DOC_READINESS, JSON.stringify(checkedDocs));
+    } catch {
+      // Ignore storage quota errors in private browsing modes
+    }
+  }, [checkedDocs]);
+
+  const toggleDoc = useCallback((docName) => {
+    setCheckedDocs((prev) => ({ ...prev, [docName]: !prev[docName] }));
+  }, []);
+
+  const resetDocs = useCallback(() => {
+    setCheckedDocs({});
+  }, []);
+
+  return { checkedDocs, toggleDoc, resetDocs };
 }

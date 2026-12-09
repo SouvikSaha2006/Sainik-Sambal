@@ -5,8 +5,13 @@
  */
 
 import helmet from 'helmet';
+import {
+  HTTP_STATUS,
+  RATE_LIMIT_CONFIG,
+  SECURITY_CONFIG,
+} from '../config/constants.js';
 
-export const QUERY_PAYLOAD_LIMIT = '8kb';
+export const QUERY_PAYLOAD_LIMIT = SECURITY_CONFIG.QUERY_PAYLOAD_LIMIT;
 
 const DANGEROUS_KEY_PATTERN = /^\$|\./;
 const HTML_TAG_PATTERN = /<[^>]*>?/g;
@@ -31,7 +36,7 @@ function sanitizeString(value) {
  * @returns {unknown} Sanitized value.
  */
 function sanitizeValue(input, depth = 0) {
-  if (depth > 5) return undefined;
+  if (depth > SECURITY_CONFIG.MAX_SANITIZE_DEPTH) return undefined;
 
   if (typeof input === 'string') {
     return sanitizeString(input);
@@ -39,7 +44,7 @@ function sanitizeValue(input, depth = 0) {
 
   if (Array.isArray(input)) {
     return input
-      .slice(0, 50)
+      .slice(0, SECURITY_CONFIG.MAX_SANITIZE_ARRAY_ITEMS)
       .map((item) => sanitizeValue(item, depth + 1))
       .filter((item) => item !== undefined);
   }
@@ -47,9 +52,7 @@ function sanitizeValue(input, depth = 0) {
   if (input && typeof input === 'object') {
     const cleanObj = {};
     for (const [key, val] of Object.entries(input)) {
-      if (DANGEROUS_KEY_PATTERN.test(key)) {
-        continue;
-      }
+      if (DANGEROUS_KEY_PATTERN.test(key)) continue;
       const cleanVal = sanitizeValue(val, depth + 1);
       if (cleanVal !== undefined) {
         cleanObj[key] = cleanVal;
@@ -63,6 +66,21 @@ function sanitizeValue(input, depth = 0) {
   }
 
   return undefined;
+}
+
+/**
+ * Evicts expired IP entries when the rate-limiter map grows beyond the cap.
+ * @param {Map<string, number[]>} hitsByIp - Active IP timestamp map.
+ * @param {number} windowStart - Earliest timestamp still inside the sliding window.
+ */
+function pruneExpiredIps(hitsByIp, windowStart) {
+  if (hitsByIp.size <= RATE_LIMIT_CONFIG.MAX_TRACKED_IPS) return;
+
+  for (const [ip, timestamps] of hitsByIp.entries()) {
+    if (timestamps.length === 0 || timestamps[timestamps.length - 1] <= windowStart) {
+      hitsByIp.delete(ip);
+    }
+  }
 }
 
 /**
@@ -112,7 +130,10 @@ export function configureSecurityHeaders() {
  * @param {number} [maxRequests=60] - Maximum allowed requests per IP within the window.
  * @returns {import('express').RequestHandler} Express rate-limiter middleware.
  */
-export function rateLimiter(windowMs = 60_000, maxRequests = 60) {
+export function rateLimiter(
+  windowMs = RATE_LIMIT_CONFIG.DEFAULT_WINDOW_MS,
+  maxRequests = RATE_LIMIT_CONFIG.DEFAULT_MAX_REQUESTS,
+) {
   const hitsByIp = new Map();
 
   return function slidingWindowRateLimiter(req, res, next) {
@@ -127,7 +148,7 @@ export function rateLimiter(windowMs = 60_000, maxRequests = 60) {
       const oldestHit = recentHits[0];
       const retryAfterSeconds = Math.max(1, Math.ceil((oldestHit + windowMs - now) / 1000));
       res.set('Retry-After', String(retryAfterSeconds));
-      return res.status(429).json({
+      return res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
         error: 'Too Many Requests',
         message: 'Rate limit exceeded. Please wait before sending more requests.',
         retryAfterSeconds,
@@ -136,14 +157,7 @@ export function rateLimiter(windowMs = 60_000, maxRequests = 60) {
 
     recentHits.push(now);
     hitsByIp.set(clientIp, recentHits);
-
-    if (hitsByIp.size > 1000) {
-      for (const [ip, timestamps] of hitsByIp.entries()) {
-        if (timestamps.length === 0 || timestamps[timestamps.length - 1] <= windowStart) {
-          hitsByIp.delete(ip);
-        }
-      }
-    }
+    pruneExpiredIps(hitsByIp, windowStart);
 
     return next();
   };

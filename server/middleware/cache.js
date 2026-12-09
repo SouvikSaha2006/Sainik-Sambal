@@ -3,8 +3,7 @@
  * scheme searches and deterministic eligibility checks.
  */
 
-const DEFAULT_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const DEFAULT_MAX_ENTRIES = 250;
+import { CACHE_CONFIG, HTTP_STATUS } from '../config/constants.js';
 
 /**
  * Creates a bounded in-memory TTL cache.
@@ -19,7 +18,10 @@ const DEFAULT_MAX_ENTRIES = 250;
  *   size: () => number
  * }}
  */
-export function createCache({ ttlMs = DEFAULT_TTL_MS, maxEntries = DEFAULT_MAX_ENTRIES } = {}) {
+export function createCache({
+  ttlMs = CACHE_CONFIG.DEFAULT_TTL_MS,
+  maxEntries = CACHE_CONFIG.DEFAULT_MAX_ENTRIES,
+} = {}) {
   const store = new Map();
 
   /**
@@ -102,7 +104,7 @@ export function cacheMiddleware(cache, keyBuilder) {
 
     const originalJson = res.json.bind(res);
     res.json = (body) => {
-      if (res.statusCode >= 200 && res.statusCode < 300) {
+      if (res.statusCode >= HTTP_STATUS.OK && res.statusCode < 300) {
         cache.set(key, body);
       }
       res.set('X-Cache', 'MISS');

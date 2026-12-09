@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import Header from './components/Header.jsx';
 import OpsecBanner from './components/OpsecBanner.jsx';
 import ContextSidebar from './components/ContextSidebar.jsx';
@@ -8,51 +8,23 @@ import DocumentReadiness from './components/DocumentReadiness.jsx';
 import SchemeDirectory from './components/SchemeDirectory.jsx';
 import Footer from './components/Footer.jsx';
 import { getTranslations } from './i18n/translations.js';
-import { STORAGE_KEY } from './utils/readinessUtils.js';
+import { DEFAULT_LANGUAGE, INITIAL_CONTEXT } from './utils/constants.js';
 import {
   useSchemes,
   useAssistant,
   useEligibility,
   usePlaybooks,
+  usePersistedCheckedDocs,
 } from './hooks/useWelfareApp.js';
-
-const INITIAL_CONTEXT = {
-  branch: 'All',
-  status: 'All',
-  category: 'All',
-};
 
 /**
  * Root application component for SAINIK SAMBAL.
  */
 export default function App() {
-  const [language, setLanguage] = useState('en');
+  const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
   const [highContrast, setHighContrast] = useState(false);
   const [userContext, setUserContext] = useState(INITIAL_CONTEXT);
-  const [checkedDocs, setCheckedDocs] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedDocs));
-    } catch {
-      // Ignore storage quota errors in private browsing modes
-    }
-  }, [checkedDocs]);
-
-  const handleToggleDoc = useCallback((docName) => {
-    setCheckedDocs((prev) => ({ ...prev, [docName]: !prev[docName] }));
-  }, []);
-
-  const handleResetDocs = useCallback(() => {
-    setCheckedDocs({});
-  }, []);
+  const { checkedDocs, toggleDoc, resetDocs } = usePersistedCheckedDocs();
 
   const t = getTranslations(language);
   const { schemes, loading: schemesLoading } = useSchemes();
@@ -69,21 +41,19 @@ export default function App() {
   }, []);
 
   const handleAsk = useCallback(
-    (query) => {
-      assistantState.ask({ query, userContext, language });
-    },
+    (query) => assistantState.ask({ query, userContext, language }),
     [assistantState, userContext, language],
   );
 
   const handleCheckEligibility = useCallback(
-    (schemeId) => {
-      eligibilityState.verify({ schemeId, userContext });
-    },
+    (schemeId) => eligibilityState.verify({ schemeId, userContext }),
     [eligibilityState, userContext],
   );
 
   return (
-    <div className={`min-h-screen flex flex-col bg-alabaster text-regimental ${highContrast ? 'high-contrast' : ''}`}>
+    <div
+      className={`min-h-screen flex flex-col bg-alabaster text-regimental ${highContrast ? 'high-contrast' : ''}`}
+    >
       <a href="#main-content" className="skip-link">
         {t.skipToContent}
       </a>
@@ -134,8 +104,8 @@ export default function App() {
 
           <DocumentReadiness
             checkedDocs={checkedDocs}
-            onToggleDoc={handleToggleDoc}
-            onResetDocs={handleResetDocs}
+            onToggleDoc={toggleDoc}
+            onResetDocs={resetDocs}
           />
 
           <SchemeDirectory

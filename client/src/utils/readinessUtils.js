@@ -3,7 +3,9 @@
  * for SAINIK SAMBAL. Never transmits document status to any backend API.
  */
 
-export const STORAGE_KEY = 'sainik_sambal_doc_readiness';
+import { STORAGE_KEYS } from './constants.js';
+
+export const STORAGE_KEY = STORAGE_KEYS.DOC_READINESS;
 
 export const CORE_DOCUMENTS = [
   'ESM Identity Card',
@@ -36,11 +38,7 @@ export function calculateReadinessScore(checkedDocs = {}) {
   const completedCount = CORE_DOCUMENTS.filter((doc) => Boolean(checkedDocs[doc])).length;
   const percentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-  return {
-    percentage,
-    completedCount,
-    totalCount,
-  };
+  return { percentage, completedCount, totalCount };
 }
 
 /**
@@ -58,9 +56,7 @@ export function evaluateSchemeReadiness(schemeRequiredDocs = [], checkedDocs = {
   const normalizedDocs = schemeRequiredDocs.map((d) => String(d).toLowerCase());
   const applicableCoreDocs = CORE_DOCUMENTS.filter((coreDoc) => {
     const keywords = CORE_DOCUMENT_KEYWORDS[coreDoc] || [coreDoc.toLowerCase()];
-    return normalizedDocs.some((reqDoc) =>
-      keywords.some((kw) => reqDoc.includes(kw)),
-    );
+    return normalizedDocs.some((reqDoc) => keywords.some((kw) => reqDoc.includes(kw)));
   });
 
   const missingDocs = applicableCoreDocs.filter((doc) => !checkedDocs[doc]);
